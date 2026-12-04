@@ -1,19 +1,18 @@
 import { useSettings, useTabState, type PluginWorkspaceLayout, type PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
-import { Icon, TextInput, useToast } from "@getpaseo/plugin/client/ui";
+import { TextInput, useToast } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type TextInput as NativeTextInput } from "react-native";
-import { FILTER_LENGTH, QUERY_LENGTH, defaultOptions, panelState, preferences, type Match } from "../shared/search.ts";
+import { StyleSheet, View } from "react-native";
+import { FILTER_LENGTH, QUERY_LENGTH, defaultOptions, panelState, preferences, searchOptions, type Match } from "../shared/search.ts";
+import { SearchButton } from "./search-button.tsx";
 import { SearchResults, type Destination } from "./search-results.tsx";
-import { openFromWebPane } from "./web.ts";
-
-type Colors = PluginWorkspacePanelProps["theme"]["colors"];
+import { focusSearchWhenVisible, openFromWebPane } from "./web.ts";
 
 export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, getLayout }: PluginWorkspacePanelProps & {
   getLayout: () => PluginWorkspaceLayout | undefined;
 }) {
   const colors = theme.colors;
   const settings = useSettings(preferences);
-  const defaults = settings.status === "ready" ? settings.values : defaultOptions;
+  const defaults = settings.status === "ready" ? searchOptions.parse(settings.values) : defaultOptions;
   const [state, setState] = useTabState(tab, panelState, {
     ...defaults, query: "", showFilters: Boolean(defaults.include || defaults.exclude),
   });
@@ -22,9 +21,9 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
   const signature = JSON.stringify(input);
   const [launch, setLaunch] = useState<{ signature: string; sequence: number }>();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const queryField = useRef<NativeTextInput>(null);
   const toast = useToast();
   const buttonHeight = layout.compact ? 34 : 28;
+  const buttonGroup = [styles.buttonGroup, { backgroundColor: colors.surface1, borderColor: colors.border }];
 
   useEffect(() => {
     if (!query) return;
@@ -35,9 +34,7 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
     return () => clearTimeout(id);
   }, [query, signature]);
 
-  useEffect(() => {
-    if (layout.platform === "web") queryField.current?.focus();
-  }, [layout.platform, revision]);
+  useEffect(focusSearchWhenVisible, [revision]);
 
   function submit() {
     clearTimeout(timer.current);
@@ -75,7 +72,6 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
       <View style={[styles.toolbar, { borderColor: colors.border }]}>
         <View style={styles.controls}>
           <TextInput
-            ref={queryField}
             testID="ripgrep-query"
             accessibilityLabel="Search workspace files"
             placeholder="Search workspace"
@@ -90,26 +86,30 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
             returnKeyType="search"
             style={[fieldStyle, styles.query]}
           />
-          <Toggle
-            colors={colors} height={buttonHeight}
-            label="Match case" text="Aa" checked={state.caseMode === "sensitive"}
-            onPress={() => setState({ ...state, caseMode: state.caseMode === "sensitive" ? "insensitive" : "sensitive" })}
-          />
-          <Toggle
-            colors={colors} height={buttonHeight}
-            label="Match whole word" text="ab" checked={state.wholeWord}
-            onPress={() => setState({ ...state, wholeWord: !state.wholeWord })}
-          />
-          <Toggle
-            colors={colors} height={buttonHeight}
-            label="Use regular expression" text=".*" checked={state.regex}
-            onPress={() => setState({ ...state, regex: !state.regex })}
-          />
-          <Toggle
-            colors={colors} height={buttonHeight}
-            label="File filters and search options" icon="SlidersHorizontal" checked={showFilters}
-            onPress={() => setState({ ...state, showFilters: !showFilters })}
-          />
+          <View style={buttonGroup}>
+            <SearchButton
+              colors={colors} height={buttonHeight - 4}
+              label="Match case" icon="CaseSensitive" state={{ checked: state.caseMode === "sensitive" }}
+              onPress={() => setState({ ...state, caseMode: state.caseMode === "sensitive" ? "insensitive" : "sensitive" })}
+            />
+            <SearchButton
+              colors={colors} height={buttonHeight - 4}
+              label="Match whole word" icon="WholeWord" state={{ checked: state.wholeWord }}
+              onPress={() => setState({ ...state, wholeWord: !state.wholeWord })}
+            />
+            <SearchButton
+              colors={colors} height={buttonHeight - 4}
+              label="Use regular expression" icon="Regex" state={{ checked: state.regex }}
+              onPress={() => setState({ ...state, regex: !state.regex })}
+            />
+          </View>
+          <View style={buttonGroup}>
+            <SearchButton
+              colors={colors} height={buttonHeight - 4}
+              label="File filters and search options" icon="SlidersHorizontal" state={{ expanded: showFilters }}
+              onPress={() => setState({ ...state, showFilters: !showFilters })}
+            />
+          </View>
         </View>
         {showFilters && <>
           <TextInput
@@ -136,25 +136,25 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
             value={state.exclude}
             style={fieldStyle}
           />
-          <View style={[styles.controls, styles.wrap]}>
-            <Toggle
-              colors={colors} height={buttonHeight}
-              label="Smart case" text="Smart case" checked={state.caseMode === "smart"}
+          <View style={[buttonGroup, styles.wrap]}>
+            <SearchButton
+              colors={colors} height={buttonHeight - 4}
+              label="Smart case" text="Smart case" state={{ checked: state.caseMode === "smart" }}
               onPress={() => setState({ ...state, caseMode: state.caseMode === "smart" ? "insensitive" : "smart" })}
             />
-            <Toggle
-              colors={colors} height={buttonHeight}
-              label="Search hidden files" text="Hidden" checked={state.hidden}
+            <SearchButton
+              colors={colors} height={buttonHeight - 4}
+              label="Search hidden files" text="Hidden" state={{ checked: state.hidden }}
               onPress={() => setState({ ...state, hidden: !state.hidden })}
             />
-            <Toggle
-              colors={colors} height={buttonHeight}
-              label="Respect .gitignore, .ignore, and .rgignore" text="Ignore rules" checked={state.respectIgnore}
+            <SearchButton
+              colors={colors} height={buttonHeight - 4}
+              label="Respect .gitignore, .ignore, and .rgignore" text="Ignore rules" state={{ checked: state.respectIgnore }}
               onPress={() => setState({ ...state, respectIgnore: !state.respectIgnore })}
             />
-            <Toggle
-              colors={colors} height={buttonHeight}
-              label="Follow symbolic links" text="Follow links" checked={state.follow}
+            <SearchButton
+              colors={colors} height={buttonHeight - 4}
+              label="Follow symbolic links" text="Follow links" state={{ checked: state.follow }}
               onPress={() => setState({ ...state, follow: !state.follow })}
             />
           </View>
@@ -167,31 +167,6 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
   );
 }
 
-function Toggle({ colors, height, label, checked, onPress, ...content }: {
-  colors: Colors;
-  height: number;
-  label: string;
-  checked: boolean;
-  onPress(): void;
-} & ({ text: string } | { icon: string })) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityLabel={label}
-      aria-checked={checked}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.toggle,
-        { minHeight: height, minWidth: height - 2, borderColor: checked ? colors.accent : colors.border, backgroundColor: checked || pressed ? colors.surface2 : colors.surface0 },
-      ]}
-    >
-      {"text" in content
-        ? <Text style={{ color: checked ? colors.accent : colors.foregroundMuted, fontSize: 12, fontWeight: "600" }}>{content.text}</Text>
-        : <Icon name={content.icon} size={14} color={checked ? colors.accent : colors.foregroundMuted} />}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   panel: { flex: 1, minHeight: 0 },
   toolbar: { borderBottomWidth: StyleSheet.hairlineWidth, padding: 7, gap: 5 },
@@ -199,5 +174,5 @@ const styles = StyleSheet.create({
   wrap: { flexWrap: "wrap" },
   field: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, borderWidth: 1, fontSize: 12, minWidth: 0 },
   query: { flex: 1 },
-  toggle: { borderRadius: 5, borderWidth: 1, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
+  buttonGroup: { flexDirection: "row", padding: 1, gap: 1, borderRadius: 6, borderWidth: 1 },
 });

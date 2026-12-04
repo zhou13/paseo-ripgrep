@@ -1,8 +1,10 @@
 import type { PluginClientContext, PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { SearchPanel } from "./client/search-panel.tsx";
 import { SearchSettings } from "./client/settings.tsx";
+import { registerSearchShortcut, revealSearch } from "./client/web.ts";
 
 export default function contribute(client: PluginClientContext) {
+  const removeShortcut = registerSearchShortcut(client);
   function Panel(props: PluginWorkspacePanelProps) {
     return <SearchPanel {...props} getLayout={() => client.workspaceLayout?.(props.workspaceId)} />;
   }
@@ -21,7 +23,7 @@ export default function contribute(client: PluginClientContext) {
     context: "workspace",
     keywords: ["rg", "grep", "find in files", "text", "content"],
     onSelect({ openPanel }) {
-      openPanel("search", { location: "explorer" });
+      revealSearch(() => openPanel("search", { location: "explorer" }));
     },
   });
   const removeSettings = client.addSettingsScreen({
@@ -31,7 +33,8 @@ export default function contribute(client: PluginClientContext) {
     Component: SearchSettings,
   });
 
-  return () => {
+  return async () => {
+    await removeShortcut?.();
     removeSettings();
     removeCommand();
     removePanel();

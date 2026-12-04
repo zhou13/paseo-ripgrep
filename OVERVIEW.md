@@ -1,6 +1,6 @@
 # Ripgrep
 
-Find text across the current workspace from Paseo's Explorer. Results stream into a compact list grouped by file. Click a match to open Paseo's file tab at that line, or right-click and choose **Open in Changes** to reveal the file in the working diff on desktop and web.
+Find text across the current workspace from Paseo's Explorer. Press **Cmd+Shift+F** on macOS or **Ctrl+Shift+F** on Windows and Linux to open the search. Results stream into a compact list grouped by file. Click a match to open Paseo's file tab at that line, or right-click and choose **Open in Changes** to reveal the file in the working diff on desktop and web.
 
 Ripgrep runs on the daemon host. Make `rg` available on that host's PATH and use Paseo 0.18.2 or later. Native mobile clients need Paseo 0.19 or later to open files or the workspace diff.
 

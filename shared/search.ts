@@ -1,5 +1,6 @@
 import { defineSettings, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
+import { DEFAULT_SHORTCUT, parseShortcut } from "./shortcut.ts";
 
 export const caseModes = ["insensitive", "sensitive", "smart"] as const;
 export const caseLabels = {
@@ -23,11 +24,17 @@ export const searchOptions = z.object({
 });
 
 export const defaultOptions = searchOptions.parse({});
+export const shortcutSetting = z.string().trim().max(64)
+  .refine((value) => !value || parseShortcut(value) !== null, "Use a shortcut such as Mod+Shift+F.");
+const preferencesSchema = searchOptions.extend({
+  shortcut: shortcutSetting.default(DEFAULT_SHORTCUT),
+});
+export const defaultPreferences = preferencesSchema.parse({});
 export const preferences = defineSettings({
   id: "preferences",
   scope: "host",
   version: 1,
-  schema: searchOptions.default(defaultOptions),
+  schema: preferencesSchema.default(defaultPreferences),
 });
 
 export const panelState = searchOptions.extend({
@@ -59,6 +66,7 @@ export const search = defineSubscription({
 });
 
 export type SearchOptions = z.infer<typeof searchOptions>;
+export type SearchPreferences = z.infer<typeof preferencesSchema>;
 export type SearchInput = z.infer<typeof searchInput>;
 export type SearchEvent = z.infer<typeof searchEvent>;
 export type Match = z.infer<typeof match>;

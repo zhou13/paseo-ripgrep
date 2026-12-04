@@ -2,7 +2,7 @@ import { useSettings, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { ScrollView, SettingsAction, SettingsCard, SettingsRow, SettingsSection, SettingsSelect, SettingsSwitch, TextInput } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
 import { Text } from "react-native";
-import { caseLabels, caseModes, FILTER_LENGTH, preferences, type SearchOptions } from "../shared/search.ts";
+import { caseLabels, caseModes, FILTER_LENGTH, preferences, shortcutSetting, type SearchPreferences } from "../shared/search.ts";
 
 const switches = [
   { key: "wholeWord", label: "Match whole words" },
@@ -32,16 +32,33 @@ export function SearchSettings({ theme, layout }: PluginSurfaceProps) {
 }
 
 function PreferencesForm({ initial, colors, saving, onSave }: {
-  initial: SearchOptions;
+  initial: SearchPreferences;
   colors: PluginSurfaceProps["theme"]["colors"];
   saving: boolean;
-  onSave(next: SearchOptions): void;
+  onSave(next: SearchPreferences): void;
 }) {
   const [draft, setDraft] = useState(initial);
+  const shortcut = shortcutSetting.safeParse(draft.shortcut);
   const changed = JSON.stringify(draft) !== JSON.stringify(initial);
   return (
     <SettingsSection title="Search defaults">
       <SettingsCard>
+        <SettingsRow
+          label="Search shortcut"
+          hint="Mod means Command on macOS and Ctrl elsewhere. Clear the field to disable it."
+          error={shortcut.success ? null : shortcut.error.issues[0]?.message}
+        >
+          <TextInput
+            accessibilityLabel="Search shortcut"
+            value={draft.shortcut}
+            editable={!saving}
+            onChangeText={(value) => setDraft({ ...draft, shortcut: value })}
+            maxLength={64}
+            autoCorrect={false}
+            autoCapitalize="none"
+            style={{ minWidth: 130, minHeight: 30, borderRadius: 5, backgroundColor: colors.surface1, color: colors.foreground, paddingHorizontal: 8 }}
+          />
+        </SettingsRow>
         <SettingsSelect label="Case matching" value={draft.caseMode} options={caseModes.map((value) => ({ value, label: caseLabels[value] }))} disabled={saving} onValueChange={(caseMode) => setDraft({ ...draft, caseMode })} />
         {switches.map(({ key, label, ...extra }) => <SettingsSwitch key={key} label={label} {...extra} value={draft[key]} disabled={saving} onValueChange={(value) => setDraft({ ...draft, [key]: value })} />)}
         {(["include", "exclude"] as const).map((key) => {
@@ -59,7 +76,7 @@ function PreferencesForm({ initial, colors, saving, onSave }: {
             />
           </SettingsRow>;
         })}
-        <SettingsAction label="Apply to new search tabs" actionLabel={saving ? "Saving…" : "Save defaults"} disabled={saving || !changed} onPress={() => onSave(draft)} />
+        <SettingsAction label="Apply search preferences" actionLabel={saving ? "Saving…" : "Save defaults"} disabled={saving || !changed || !shortcut.success} onPress={() => onSave(draft)} />
       </SettingsCard>
     </SettingsSection>
   );
