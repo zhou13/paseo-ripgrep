@@ -80,8 +80,8 @@ export function bindTooltip(anchor: unknown, text: string, colors: SearchColors)
       border: `1px solid ${colors.popoverBorder}`,
       borderRadius: "8px",
       padding: "5px 8px",
-      fontSize: "12px",
-      lineHeight: "16px",
+      fontSize: "13px",
+      lineHeight: "17px",
       color: colors.foreground,
       backgroundColor: colors.popover,
     });

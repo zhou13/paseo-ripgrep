@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     paddingHorizontal: 7,
     paddingVertical: 2,
-    fontSize: 12,
+    fontSize: 13,
     outlineWidth: 0,
   },
 });

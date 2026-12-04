@@ -50,5 +50,5 @@ export function SearchButton({ colors, height, label, state, onPress, ...content
 
 const styles = StyleSheet.create({
   button: { borderRadius: 4, alignItems: "center", justifyContent: "center" },
-  label: { fontSize: 11, fontWeight: "600" },
+  label: { fontSize: 12, fontWeight: "600" },
 });

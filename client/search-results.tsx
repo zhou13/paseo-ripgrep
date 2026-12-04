@@ -84,9 +84,9 @@ export function SearchResults({ input, colors, compact, onNavigate, onRetry }: {
   return (
     <View ref={root} style={styles.results} testID="ripgrep-results">
       {error && <View style={styles.status}>
-        <Text accessibilityRole="alert" selectable style={{ color: colors.statusDanger, fontSize: 12 }}>{error}</Text>
+        <Text accessibilityRole="alert" selectable style={{ color: colors.statusDanger, fontSize: 13 }}>{error}</Text>
         <Pressable accessibilityRole="button" onPress={onRetry}>
-          <Text style={{ color: colors.foreground, fontSize: 12, textDecorationLine: "underline" }}>Retry</Text>
+          <Text style={{ color: colors.foreground, fontSize: 13, textDecorationLine: "underline" }}>Retry</Text>
         </Pressable>
       </View>}
       {(!error || matches.length > 0) && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: colors.foregroundMuted }]} testID="ripgrep-status">
@@ -196,12 +196,12 @@ function ResultMenu({ menu, colors, onDismiss, onOpen }: {
 const styles = StyleSheet.create({
   results: { flex: 1, minHeight: 0, position: "relative" },
   list: { flex: 1 },
-  status: { paddingHorizontal: 9, paddingVertical: 4, fontSize: 11 },
+  status: { paddingHorizontal: 9, paddingVertical: 4, fontSize: 12 },
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, gap: 6, minWidth: 0 },
-  filename: { flex: 1, fontWeight: "600", fontSize: 11, lineHeight: 16 },
-  number: { fontSize: 10, lineHeight: 15 },
-  lineNumber: { fontSize: 10, lineHeight: 15, minWidth: 30, textAlign: "right" },
-  code: { flex: 1, fontSize: 11, lineHeight: 15, fontFamily: "monospace" },
+  filename: { flex: 1, fontWeight: "600", fontSize: 12, lineHeight: 17 },
+  number: { fontSize: 11, lineHeight: 16 },
+  lineNumber: { fontSize: 11, lineHeight: 16, minWidth: 30, textAlign: "right" },
+  code: { flex: 1, fontSize: 12, lineHeight: 16, fontFamily: "monospace" },
   menu: { position: "absolute", width: MENU_WIDTH, padding: 3, zIndex: 10, borderWidth: 1, borderRadius: 6 },
   action: { flexDirection: "row", alignItems: "center", paddingHorizontal: 7, minHeight: 29, gap: 7 },
 });
