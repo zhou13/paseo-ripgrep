@@ -1,0 +1,7 @@
+{
+  "id": "paseo-ripgrep",
+  "name": "Ripgrep",
+  "description": "Search workspace files with ripgrep and open matches in Paseo.",
+  "requirements": { "paseo": ">=0.18.2" },
+  "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]]
+}

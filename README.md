@@ -1,0 +1,33 @@
+# Paseo Ripgrep
+
+Search the current workspace with ripgrep from a compact panel in Paseo's Explorer.
+
+## Install
+
+Use Paseo 0.18.2 or later. Install [ripgrep](https://github.com/BurntSushi/ripgrep#installation) on the machine that runs the Paseo daemon and make sure `rg` is on the daemon's PATH. Install the plugin on that host.
+
+```sh
+paseo plugin add git:zhou13/paseo-ripgrep
+```
+
+## Search a workspace
+
+1. Open **Search workspace with ripgrep** in the Command Center.
+2. Type a query. Use **Aa** for match case, **ab** for whole words, and **.*** for a regular expression.
+3. Click a match to open the built-in file tab at that line. Right-click a match and choose **Open in Changes** to jump to its file in the working diff. On a touch screen, long-press for the same menu.
+
+Use **File filters and search options** to search hidden files, follow symbolic links, switch to smart case, or override ignore rules. Smart case uses case-sensitive matching when the query contains uppercase letters. Include and exclude filters accept comma-separated globs, such as `src/**/*.{ts,tsx}` and `*.test.ts, **/generated/**`. Ripgrep uses `.gitignore`, `.ignore`, and `.rgignore` by default, including when you use an include filter.
+
+Set defaults for new search tabs under **Settings → Plugins → Ripgrep → Search defaults**.
+
+Desktop and web clients support file and Changes navigation on Paseo 0.18.2 or later. Native mobile clients need Paseo 0.19 or later to open files and the workspace diff. File-specific Changes navigation is available on desktop and web.
+
+## Check the source
+
+Run the type checker and tests with Node.js 22.18 or later and ripgrep on your PATH.
+
+```sh
+npm ci
+npm run typecheck
+npm test
+```
