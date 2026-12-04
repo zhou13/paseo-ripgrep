@@ -1,6 +1,7 @@
 import { settingsRpc } from "@getpaseo/plugin";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { Platform } from "react-native";
+import { z } from "zod";
 import { preferences } from "../shared/search.ts";
 import { DEFAULT_SHORTCUT, matchesShortcut, parseShortcut, workspaceFromPath, type ShortcutEvent } from "../shared/shortcut.ts";
 import type { SearchColors } from "./theme.ts";
@@ -30,11 +31,17 @@ type WebEvent = ShortcutEvent & {
   stopPropagation(): void;
   stopImmediatePropagation(): void;
 };
+type WebStyleElement = WebElement & {
+  sheet: { cssRules: ArrayLike<{ style?: { setProperty(name: string, value: string): void } }> } | null;
+};
 declare const HTMLElement: { new (): WebElement };
 declare const Document: { prototype: object };
 declare const document: {
   body: WebElement;
+  head: WebElement;
   activeElement: WebElement | null;
+  visibilityState: string;
+  createElement(tag: "style"): WebStyleElement;
   createElement(tag: string): WebElement;
   querySelectorAll(selector: string): ArrayLike<WebElement>;
   addEventListener(type: string, listener: (event: WebEvent) => void, capture: boolean): void;
@@ -49,12 +56,104 @@ declare const window: {
   innerHeight: number;
   innerWidth: number;
   location: { pathname: string };
+  localStorage: { getItem(key: string): string | null };
   navigator: { userAgentData?: { platform?: string }; platform?: string; userAgent?: string };
   requestAnimationFrame(callback: () => void): number;
   cancelAnimationFrame(frame: number): void;
   addEventListener(type: string, listener: (event: WebEvent) => void, capture: boolean): void;
   removeEventListener(type: string, listener: (event: WebEvent) => void, capture: boolean): void;
 };
+
+const APP_APPEARANCE_KEY = "@paseo:app-settings";
+const UI_FONT = "var(--paseo-ui-font, system-ui, sans-serif)";
+const FIELD_FONT_SIZE = "calc(var(--ripgrep-font-small, 12px) + 1px)";
+const DEFAULT_CODE_FONT = "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
+const appearanceSchema = z.object({
+  uiBaseFontSize: z.number().int().min(10).max(21).catch(14),
+  codeFontSize: z.number().int().min(9).max(22).catch(12),
+  monoFontFamily: z.string().trim().max(200).catch(""),
+});
+
+function readAppearance(raw: string | null) {
+  try {
+    const parsed = appearanceSchema.safeParse(JSON.parse(raw ?? "{}"));
+    if (parsed.success) return parsed.data;
+  } catch {
+    // The device may be resetting its appearance preferences.
+  }
+  return appearanceSchema.parse({});
+}
+
+export function installSearchTypography() {
+  if (Platform.OS !== "web" || typeof document === "undefined") return;
+  const stylesheet = document.createElement("style");
+  stylesheet.textContent = `
+    :root {
+      --ripgrep-font-base: 14px;
+      --ripgrep-font-small: 12px;
+      --ripgrep-font-code: 12px;
+      --ripgrep-font-mono: ${DEFAULT_CODE_FONT};
+    }
+    :is(#root, #overlay-root) [data-ripgrep-font]:not([data-pmono]) {
+      font-family: ${UI_FONT};
+    }
+    :is(#root, #overlay-root) [data-ripgrep-font="field"] {
+      font-size: ${FIELD_FONT_SIZE};
+    }
+    :is(#root, #overlay-root) [data-ripgrep-font="body"] {
+      font-size: var(--ripgrep-font-base);
+    }
+    :is(#root, #overlay-root) [data-ripgrep-font="label"] {
+      font-size: var(--ripgrep-font-small);
+      line-height: 1.4;
+    }
+    :is(#root, #overlay-root) [data-ripgrep-font="count"] {
+      font-size: calc(var(--ripgrep-font-small) - 1px);
+      line-height: 1.4;
+    }
+    :is(#root, #overlay-root) [data-ripgrep-font="code"],
+    :is(#root, #overlay-root) [data-ripgrep-font="line-number"] {
+      font-family: var(--ripgrep-font-mono);
+      line-height: 1.3333;
+    }
+    :is(#root, #overlay-root) [data-ripgrep-font="code"] {
+      font-size: var(--ripgrep-font-code);
+    }
+    :is(#root, #overlay-root) [data-ripgrep-font="line-number"] {
+      font-size: calc(var(--ripgrep-font-code) - 1px);
+    }
+  `;
+  document.head.appendChild(stylesheet);
+  const variables = stylesheet.sheet?.cssRules[0]?.style;
+  let previous: string | null | undefined;
+
+  function refresh() {
+    if (document.visibilityState === "hidden") return;
+    let raw: string | null;
+    try {
+      raw = window.localStorage.getItem(APP_APPEARANCE_KEY);
+    } catch {
+      return;
+    }
+    if (raw === previous) return;
+    previous = raw;
+    const { uiBaseFontSize, codeFontSize, monoFontFamily } = readAppearance(raw);
+    variables?.setProperty("--ripgrep-font-base", `${uiBaseFontSize}px`);
+    variables?.setProperty("--ripgrep-font-small", `${Math.round(uiBaseFontSize * 12 / 14)}px`);
+    variables?.setProperty("--ripgrep-font-code", `${codeFontSize}px`);
+    variables?.setProperty("--ripgrep-font-mono", monoFontFamily || DEFAULT_CODE_FONT);
+  }
+
+  refresh();
+  // Writes to local storage in this window don't fire a storage event.
+  const timer = setInterval(refresh, 1000);
+  window.addEventListener("storage", refresh, false);
+  return () => {
+    clearInterval(timer);
+    window.removeEventListener("storage", refresh, false);
+    stylesheet.remove();
+  };
+}
 
 export function bindTooltip(anchor: unknown, text: string, colors: SearchColors) {
   if (Platform.OS !== "web" || typeof HTMLElement === "undefined" || !(anchor instanceof HTMLElement)) return;
@@ -80,8 +179,9 @@ export function bindTooltip(anchor: unknown, text: string, colors: SearchColors)
       border: `1px solid ${colors.popoverBorder}`,
       borderRadius: "8px",
       padding: "5px 8px",
-      fontSize: "13px",
-      lineHeight: "17px",
+      fontFamily: UI_FONT,
+      fontSize: FIELD_FONT_SIZE,
+      lineHeight: "1.31",
       color: colors.foreground,
       backgroundColor: colors.popover,
     });

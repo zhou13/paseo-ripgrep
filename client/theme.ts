@@ -22,3 +22,26 @@ export function searchColors(colors: PluginTheme["colors"]) {
 }
 
 export type SearchColors = ReturnType<typeof searchColors>;
+
+type FontRole = "field" | "label" | "count" | "body" | "code" | "line-number";
+
+function fontProps(role: FontRole) {
+  if (Platform.OS !== "web") return {};
+  return {
+    dataSet: {
+      ripgrepFont: role,
+      ...(role === "code" || role === "line-number" ? { pmono: "" } : {}),
+    },
+  };
+}
+
+export const searchFonts = {
+  field: fontProps("field"),
+  label: fontProps("label"),
+  count: fontProps("count"),
+  body: fontProps("body"),
+  code: fontProps("code"),
+  lineNumber: fontProps("line-number"),
+};
+
+export const nativeCodeFont = Platform.OS === "ios" ? "ui-monospace" : "monospace";

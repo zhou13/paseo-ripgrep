@@ -1,7 +1,7 @@
 import { TextInput } from "@getpaseo/plugin/client/ui";
 import { useState, type ComponentProps } from "react";
 import { StyleSheet } from "react-native";
-import type { SearchColors } from "./theme.ts";
+import { searchFonts, type SearchColors } from "./theme.ts";
 
 export function SearchField({ colors, height, style, ...props }: ComponentProps<typeof TextInput> & {
   colors: SearchColors;
@@ -11,6 +11,7 @@ export function SearchField({ colors, height, style, ...props }: ComponentProps<
   return (
     <TextInput
       {...props}
+      {...searchFonts.field}
       selectionColor={colors.selected}
       placeholderTextColor={colors.foregroundMuted}
       onFocus={(event) => {

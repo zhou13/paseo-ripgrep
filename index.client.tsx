@@ -1,9 +1,10 @@
 import type { PluginClientContext, PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { SearchPanel } from "./client/search-panel.tsx";
 import { SearchSettings } from "./client/settings.tsx";
-import { registerSearchShortcut, revealSearch } from "./client/web.ts";
+import { installSearchTypography, registerSearchShortcut, revealSearch } from "./client/web.ts";
 
 export default function contribute(client: PluginClientContext) {
+  const removeTypography = installSearchTypography();
   const removeShortcut = registerSearchShortcut(client);
   function Panel(props: PluginWorkspacePanelProps) {
     return <SearchPanel {...props} getLayout={() => client.workspaceLayout?.(props.workspaceId)} />;
@@ -34,6 +35,7 @@ export default function contribute(client: PluginClientContext) {
   });
 
   return async () => {
+    removeTypography?.();
     await removeShortcut?.();
     removeSettings();
     removeCommand();

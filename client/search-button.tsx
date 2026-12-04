@@ -1,7 +1,7 @@
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, type View } from "react-native";
-import type { SearchColors } from "./theme.ts";
+import { searchFonts, type SearchColors } from "./theme.ts";
 import { bindTooltip } from "./web.ts";
 
 type ButtonState = { checked: boolean } | { expanded: boolean };
@@ -43,7 +43,7 @@ export function SearchButton({ colors, height, label, state, onPress, ...content
     >
       {"icon" in content
         ? <Icon name={content.icon} size={16} color={color} />
-        : <Text style={[styles.label, { color }]}>{content.text}</Text>}
+        : <Text {...searchFonts.label} style={[styles.label, { color }]}>{content.text}</Text>}
     </Pressable>
   );
 }

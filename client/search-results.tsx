@@ -3,7 +3,7 @@ import { FlatList, Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { search, type Match, type SearchEvent, type SearchInput } from "../shared/search.ts";
-import type { SearchColors } from "./theme.ts";
+import { nativeCodeFont, searchFonts, type SearchColors } from "./theme.ts";
 import { bindContextMenu, bindMenuDismiss, MENU_WIDTH, type MenuPosition } from "./web.ts";
 
 type Row =
@@ -84,12 +84,12 @@ export function SearchResults({ input, colors, compact, onNavigate, onRetry }: {
   return (
     <View ref={root} style={styles.results} testID="ripgrep-results">
       {error && <View style={styles.status}>
-        <Text accessibilityRole="alert" selectable style={{ color: colors.statusDanger, fontSize: 13 }}>{error}</Text>
+        <Text {...searchFonts.label} accessibilityRole="alert" selectable style={{ color: colors.statusDanger, fontSize: 13 }}>{error}</Text>
         <Pressable accessibilityRole="button" onPress={onRetry}>
-          <Text style={{ color: colors.foreground, fontSize: 13, textDecorationLine: "underline" }}>Retry</Text>
+          <Text {...searchFonts.label} style={{ color: colors.foreground, fontSize: 13, textDecorationLine: "underline" }}>Retry</Text>
         </Pressable>
       </View>}
-      {(!error || matches.length > 0) && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: colors.foregroundMuted }]} testID="ripgrep-status">
+      {(!error || matches.length > 0) && <Text {...searchFonts.label} accessibilityLiveRegion="polite" style={[styles.status, { color: colors.foregroundMuted }]} testID="ripgrep-status">
         {error ? count : status}
       </Text>}
       <FlatList
@@ -147,11 +147,11 @@ function ResultRow({ row, root, colors, compact, onActivate, onMenu }: {
     >
       {row.kind === "file" ? <>
         <Icon name={row.collapsed ? "ChevronRight" : "ChevronDown"} size={13} color={colors.foregroundMuted} />
-        <Text numberOfLines={1} style={[styles.filename, { color: colors.foreground }]}>{hit.path}</Text>
-        <Text style={[styles.number, { color: colors.foregroundMuted }]}>{row.count}</Text>
+        <Text {...searchFonts.label} numberOfLines={1} style={[styles.filename, { color: colors.foreground }]}>{hit.path}</Text>
+        <Text {...searchFonts.count} style={[styles.number, { color: colors.foregroundMuted }]}>{row.count}</Text>
       </> : <>
-        <Text style={[styles.lineNumber, { color: colors.foregroundMuted }]}>{hit.line}</Text>
-        <Text numberOfLines={1} style={[styles.code, { color: colors.foreground }]}>
+        <Text {...searchFonts.lineNumber} style={[styles.lineNumber, { color: colors.foregroundMuted }]}>{hit.line}</Text>
+        <Text {...searchFonts.code} numberOfLines={1} style={[styles.code, { color: colors.foreground }]}>
           {hit.segments.map((segment, index) => segment.highlighted
             ? <Text key={index} style={{ backgroundColor: colors.match, color: colors.foreground }}>{segment.text}</Text>
             : segment.text)}
@@ -178,11 +178,11 @@ function ResultMenu({ menu, colors, onDismiss, onOpen }: {
     <>
       <Pressable ref={first} accessibilityRole="button" onPress={() => onOpen("file")} style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.hover }]}>
         <Icon name="File" size={15} color={colors.foregroundMuted} />
-        <Text style={{ color: colors.foreground }}>Open file</Text>
+        <Text {...searchFonts.body} style={{ color: colors.foreground }}>Open file</Text>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={() => onOpen("diff")} style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.hover }]}>
         <Icon name="GitCompare" size={15} color={colors.foregroundMuted} />
-        <Text style={{ color: colors.foreground }}>Open in Changes</Text>
+        <Text {...searchFonts.body} style={{ color: colors.foreground }}>Open in Changes</Text>
       </Pressable>
     </>
   );
@@ -200,8 +200,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, gap: 6, minWidth: 0 },
   filename: { flex: 1, fontWeight: "600", fontSize: 12, lineHeight: 17 },
   number: { fontSize: 11, lineHeight: 16 },
-  lineNumber: { fontSize: 11, lineHeight: 16, minWidth: 30, textAlign: "right" },
-  code: { flex: 1, fontSize: 12, lineHeight: 16, fontFamily: "monospace" },
+  lineNumber: { fontSize: 11, lineHeight: 16, fontFamily: nativeCodeFont, minWidth: 30, textAlign: "right" },
+  code: { flex: 1, fontSize: 12, lineHeight: 16, fontFamily: nativeCodeFont },
   menu: { position: "absolute", width: MENU_WIDTH, padding: 3, zIndex: 10, borderWidth: 1, borderRadius: 6 },
   action: { flexDirection: "row", alignItems: "center", paddingHorizontal: 7, minHeight: 29, gap: 7 },
 });
