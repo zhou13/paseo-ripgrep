@@ -178,7 +178,7 @@ function Toggle({ colors, height, label, checked, onPress, ...content }: {
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={label}
-      accessibilityState={{ checked }}
+      aria-checked={checked}
       onPress={onPress}
       style={({ pressed }) => [
         styles.toggle,

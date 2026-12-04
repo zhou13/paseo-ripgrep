@@ -130,7 +130,7 @@ function ResultRow({ row, root, colors, compact, onActivate, onMenu }: {
       ref={element}
       accessibilityRole="button"
       accessibilityLabel={row.kind === "file" ? hit.path : `Open ${hit.path} at line ${hit.line}`}
-      accessibilityState={row.kind === "file" ? { expanded: !row.collapsed } : undefined}
+      aria-expanded={row.kind === "file" ? !row.collapsed : undefined}
       onPress={onActivate}
       onLongPress={() => onMenu()}
       testID={row.kind === "file" ? "ripgrep-file-group" : "ripgrep-match"}
