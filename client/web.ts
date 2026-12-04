@@ -3,18 +3,22 @@ import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { Platform } from "react-native";
 import { z } from "zod";
 import { preferences } from "../shared/search.ts";
-import { DEFAULT_SHORTCUT, matchesShortcut, parseShortcut, workspaceFromPath, type ShortcutEvent } from "../shared/shortcut.ts";
+import { DEFAULT_SHORTCUT, describeShortcut, matchesShortcut, parseShortcut, workspaceFromPath, type ShortcutEvent } from "../shared/shortcut.ts";
 import type { SearchColors } from "./theme.ts";
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 type WebElement = {
   textContent: string | null;
+  firstElementChild: WebElement | null;
+  parentElement: WebElement | null;
   style: Record<string, string>;
   getBoundingClientRect(): Rect;
   addEventListener(type: string, listener: (event: WebEvent) => void): void;
   removeEventListener(type: string, listener: (event: WebEvent) => void): void;
   matches(selector: string): boolean;
+  closest(selector: string): WebElement | null;
   setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
   appendChild(element: WebElement): void;
   remove(): void;
   click(): void;
@@ -121,6 +125,18 @@ export function installSearchTypography() {
     }
     :is(#root, #overlay-root) [data-ripgrep-font="line-number"] {
       font-size: calc(var(--ripgrep-font-code) - 1px);
+    }
+    [data-ripgrep-menu-shortcut] {
+      margin-inline-start: auto;
+      flex: none;
+      padding: 2px 4px;
+      border-radius: 6px;
+      font-family: ${UI_FONT};
+      font-size: var(--ripgrep-font-small);
+      color: var(--colors-foreground-muted, inherit);
+      background-color: color-mix(in srgb, var(--colors-surface3, currentColor) 50%, transparent);
+      white-space: nowrap;
+      pointer-events: none;
     }
   `;
   document.head.appendChild(stylesheet);
@@ -307,6 +323,38 @@ export function registerSearchShortcut(client: PluginClientContext) {
   let disposed = false;
   let settingsRequest = 0;
   const readPreferences = settingsRpc(preferences.id).read;
+  const menuHints = new Set<(hint: ReturnType<typeof describeShortcut> | null) => void>();
+
+  function bindMenuHint(anchor: unknown) {
+    if (disposed || !(anchor instanceof HTMLElement)) return;
+    // Paseo renders the contributed icon within its own row on each launcher surface.
+    const tabRow = anchor.closest('[data-testid^="workspace-new-tab-menu-plugin:"], [data-testid^="workspace-new-tab-plugin:"]');
+    const commandRow = anchor.closest('[data-testid="command-center-results"] [role="button"]');
+    const row = tabRow ?? commandRow;
+    const container = tabRow ?? commandRow?.firstElementChild;
+    if (!row || !container) return;
+    const badge = document.createElement("span");
+    badge.setAttribute("data-ripgrep-menu-shortcut", "");
+    badge.setAttribute("aria-hidden", "true");
+
+    const render = (hint: ReturnType<typeof describeShortcut> | null) => {
+      if (!hint) {
+        badge.remove();
+        row.removeAttribute("aria-keyshortcuts");
+        return;
+      }
+      badge.textContent = hint.label;
+      row.setAttribute("aria-keyshortcuts", hint.aria);
+      if (badge.parentElement !== container) container.appendChild(badge);
+    };
+
+    render(binding && describeShortcut(binding, mac));
+    menuHints.add(render);
+    return () => {
+      render(null);
+      menuHints.delete(render);
+    };
+  }
 
   async function loadShortcut() {
     const request = ++settingsRequest;
@@ -314,7 +362,10 @@ export function registerSearchShortcut(client: PluginClientContext) {
       const snapshot = await client.rpc(readPreferences, {});
       if (disposed || request !== settingsRequest || snapshot.status !== "ready") return;
       const parsed = preferences.schema.safeParse(snapshot.values);
-      if (parsed.success) binding = parseShortcut(parsed.data.shortcut);
+      if (!parsed.success) return;
+      binding = parseShortcut(parsed.data.shortcut);
+      const hint = binding && describeShortcut(binding, mac);
+      for (const render of menuHints) render(hint);
     } catch (error) {
       if (!disposed) console.warn("[Ripgrep] Could not load the search shortcut", error);
     }
@@ -356,13 +407,18 @@ export function registerSearchShortcut(client: PluginClientContext) {
     }
   }
   window.addEventListener("keydown", keyDown, true);
-  return async () => {
-    disposed = true;
-    pendingFocus?.();
-    window.removeEventListener("keydown", keyDown, true);
-    stopDeferring?.();
-    unsubscribe();
-    await events.release();
+  return {
+    bindMenuHint,
+    async dispose() {
+      disposed = true;
+      for (const render of menuHints) render(null);
+      menuHints.clear();
+      pendingFocus?.();
+      window.removeEventListener("keydown", keyDown, true);
+      stopDeferring?.();
+      unsubscribe();
+      await events.release();
+    },
   };
 }
 

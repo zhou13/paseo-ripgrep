@@ -1,11 +1,24 @@
 import type { PluginClientContext, PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
+import { Icon, type PluginIconProps } from "@getpaseo/plugin/client/ui";
+import { useEffect, useRef } from "react";
+import { View } from "react-native";
 import { SearchPanel } from "./client/search-panel.tsx";
 import { SearchSettings } from "./client/settings.tsx";
 import { installSearchTypography, registerSearchShortcut, revealSearch } from "./client/web.ts";
 
 export default function contribute(client: PluginClientContext) {
   const removeTypography = installSearchTypography();
-  const removeShortcut = registerSearchShortcut(client);
+  const shortcut = registerSearchShortcut(client);
+  function SearchIcon(props: PluginIconProps) {
+    const icon = useRef<View>(null);
+    useEffect(() => shortcut?.bindMenuHint(icon.current), []);
+    return (
+      <View ref={icon} style={{ display: "contents" }}>
+        <Icon name="Search" {...props} />
+      </View>
+    );
+  }
+
   function Panel(props: PluginWorkspacePanelProps) {
     return <SearchPanel {...props} getLayout={() => client.workspaceLayout?.(props.workspaceId)} />;
   }
@@ -13,14 +26,14 @@ export default function contribute(client: PluginClientContext) {
   const removePanel = client.addWorkspacePanel({
     id: "search",
     title: "Ripgrep",
-    icon: "Search",
+    icon: shortcut ? SearchIcon : "Search",
     locations: ["explorer"],
     Component: Panel,
   });
   const removeCommand = client.addCommandCenterItem({
     id: "search",
     title: "Search workspace with ripgrep",
-    icon: "Search",
+    icon: shortcut ? SearchIcon : "Search",
     context: "workspace",
     keywords: ["rg", "grep", "find in files", "text", "content"],
     onSelect({ openPanel }) {
@@ -36,7 +49,7 @@ export default function contribute(client: PluginClientContext) {
 
   return async () => {
     removeTypography?.();
-    await removeShortcut?.();
+    await shortcut?.dispose();
     removeSettings();
     removeCommand();
     removePanel();

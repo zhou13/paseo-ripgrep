@@ -29,6 +29,26 @@ export function parseShortcut(text: string) {
 
 export type Shortcut = NonNullable<ReturnType<typeof parseShortcut>>;
 
+const shortcutModifiers = [
+  { key: "ctrl", symbol: "⌃", label: "Ctrl", aria: "Control" },
+  { key: "alt", symbol: "⌥", label: "Alt", aria: "Alt" },
+  { key: "shift", symbol: "⇧", label: "Shift", aria: "Shift" },
+  { key: "meta", symbol: "⌘", label: "Win", aria: "Meta" },
+] as const;
+
+function hasModifier(shortcut: Shortcut, key: typeof shortcutModifiers[number]["key"], mac: boolean) {
+  return shortcut.modifiers.has(key) || (key === (mac ? "meta" : "ctrl") && shortcut.modifiers.has("mod"));
+}
+
+export function describeShortcut(shortcut: Shortcut, mac: boolean) {
+  const modifiers = shortcutModifiers.filter(({ key }) => hasModifier(shortcut, key, mac));
+  const key = shortcut.key.toUpperCase();
+  return {
+    label: [...modifiers.map(({ symbol, label }) => mac ? symbol : label), key].join(mac ? "" : "+"),
+    aria: [...modifiers.map(({ aria }) => aria), key].join("+"),
+  };
+}
+
 export interface ShortcutEvent {
   key: string;
   code: string;
@@ -43,11 +63,10 @@ export interface ShortcutEvent {
 
 export function matchesShortcut(shortcut: Shortcut, event: ShortcutEvent, mac: boolean) {
   if (event.isComposing || event.keyCode === 229 || event.getModifierState?.("AltGraph")) return false;
-  const { key, modifiers } = shortcut;
-  const mod = modifiers.has("mod");
-  if (event.ctrlKey !== (modifiers.has("ctrl") || (mod && !mac))) return false;
-  if (event.metaKey !== (modifiers.has("meta") || (mod && mac))) return false;
-  if (event.altKey !== modifiers.has("alt") || event.shiftKey !== modifiers.has("shift")) return false;
+  const { key } = shortcut;
+  if (event.ctrlKey !== hasModifier(shortcut, "ctrl", mac)) return false;
+  if (event.metaKey !== hasModifier(shortcut, "meta", mac)) return false;
+  if (event.altKey !== hasModifier(shortcut, "alt", mac) || event.shiftKey !== hasModifier(shortcut, "shift", mac)) return false;
 
   const actual = event.key.toLowerCase();
   if (actual === key) return true;
