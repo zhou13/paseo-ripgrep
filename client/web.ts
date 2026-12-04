@@ -1,8 +1,9 @@
-import { settingsRpc, type PluginTheme } from "@getpaseo/plugin";
+import { settingsRpc } from "@getpaseo/plugin";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { Platform } from "react-native";
 import { preferences } from "../shared/search.ts";
 import { DEFAULT_SHORTCUT, matchesShortcut, parseShortcut, workspaceFromPath, type ShortcutEvent } from "../shared/shortcut.ts";
+import type { SearchColors } from "./theme.ts";
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 type WebElement = {
@@ -55,7 +56,7 @@ declare const window: {
   removeEventListener(type: string, listener: (event: WebEvent) => void, capture: boolean): void;
 };
 
-export function bindTooltip(anchor: unknown, text: string, colors: PluginTheme["colors"]) {
+export function bindTooltip(anchor: unknown, text: string, colors: SearchColors) {
   if (Platform.OS !== "web" || typeof HTMLElement === "undefined" || !(anchor instanceof HTMLElement)) return;
 
   let tooltip: WebElement | undefined;
@@ -76,13 +77,13 @@ export function bindTooltip(anchor: unknown, text: string, colors: PluginTheme["
       zIndex: "10000",
       maxWidth: "min(235px, calc(100vw - 16px))",
       boxSizing: "border-box",
-      border: `1px solid ${colors.border}`,
-      borderRadius: "6px",
+      border: `1px solid ${colors.popoverBorder}`,
+      borderRadius: "8px",
       padding: "5px 8px",
       fontSize: "12px",
       lineHeight: "16px",
       color: colors.foreground,
-      backgroundColor: colors.surface2,
+      backgroundColor: colors.popover,
     });
     document.body.appendChild(tip);
     const button = element.getBoundingClientRect();

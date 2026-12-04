@@ -1,16 +1,18 @@
 import { useSettings, useTabState, type PluginWorkspaceLayout, type PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
-import { TextInput, useToast } from "@getpaseo/plugin/client/ui";
-import { useEffect, useRef, useState } from "react";
+import { useToast } from "@getpaseo/plugin/client/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { FILTER_LENGTH, QUERY_LENGTH, defaultOptions, panelState, preferences, searchOptions, type Match } from "../shared/search.ts";
 import { SearchButton } from "./search-button.tsx";
+import { SearchField } from "./search-field.tsx";
 import { SearchResults, type Destination } from "./search-results.tsx";
+import { searchColors } from "./theme.ts";
 import { focusSearchWhenVisible, openFromWebPane } from "./web.ts";
 
 export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, getLayout }: PluginWorkspacePanelProps & {
   getLayout: () => PluginWorkspaceLayout | undefined;
 }) {
-  const colors = theme.colors;
+  const colors = useMemo(() => searchColors(theme.colors), [theme.colors]);
   const settings = useSettings(preferences);
   const defaults = settings.status === "ready" ? searchOptions.parse(settings.values) : defaultOptions;
   const [state, setState] = useTabState(tab, panelState, {
@@ -23,7 +25,7 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const toast = useToast();
   const buttonHeight = layout.compact ? 34 : 28;
-  const buttonGroup = [styles.buttonGroup, { backgroundColor: colors.surface1, borderColor: colors.border }];
+  const buttonGroup = [styles.buttonGroup, { backgroundColor: colors.control, borderColor: colors.border }];
 
   useEffect(() => {
     if (!query) return;
@@ -60,22 +62,15 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
     }
   }
 
-  const fieldStyle = {
-    ...styles.field,
-    minHeight: buttonHeight,
-    color: colors.foreground,
-    backgroundColor: colors.surface1,
-    borderColor: colors.border,
-  };
   return (
-    <View style={[styles.panel, { backgroundColor: colors.surface0 }]} testID="ripgrep-panel">
+    <View style={[styles.panel, { backgroundColor: colors.background }]} testID="ripgrep-panel">
       <View style={[styles.toolbar, { borderColor: colors.border }]}>
         <View style={styles.controls}>
-          <TextInput
+          <SearchField
+            colors={colors} height={buttonHeight}
             testID="ripgrep-query"
             accessibilityLabel="Search workspace files"
             placeholder="Search workspace"
-            placeholderTextColor={colors.foregroundMuted}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={QUERY_LENGTH}
@@ -84,7 +79,7 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
             onSubmitEditing={submit}
             submitBehavior="submit"
             returnKeyType="search"
-            style={[fieldStyle, styles.query]}
+            style={styles.query}
           />
           <View style={buttonGroup}>
             <SearchButton
@@ -112,29 +107,27 @@ export function SearchPanel({ host, workspaceId, theme, layout, tab, revision, g
           </View>
         </View>
         {showFilters && <>
-          <TextInput
+          <SearchField
+            colors={colors} height={buttonHeight}
             accessibilityLabel="Files to include"
             placeholder="Include files (e.g. src/**, *.md)"
-            placeholderTextColor={colors.foregroundMuted}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={FILTER_LENGTH}
             onChangeText={(include) => setState({ ...state, include })}
             onSubmitEditing={submit}
             value={state.include}
-            style={fieldStyle}
           />
-          <TextInput
+          <SearchField
+            colors={colors} height={buttonHeight}
             accessibilityLabel="Files to exclude"
             placeholder="Exclude files (e.g. *.test.ts)"
-            placeholderTextColor={colors.foregroundMuted}
             autoCapitalize="none"
             autoCorrect={false}
             maxLength={FILTER_LENGTH}
             onChangeText={(exclude) => setState({ ...state, exclude })}
             onSubmitEditing={submit}
             value={state.exclude}
-            style={fieldStyle}
           />
           <View style={[buttonGroup, styles.wrap]}>
             <SearchButton
@@ -172,7 +165,6 @@ const styles = StyleSheet.create({
   toolbar: { borderBottomWidth: StyleSheet.hairlineWidth, padding: 7, gap: 5 },
   controls: { flexDirection: "row", alignItems: "center", gap: 4 },
   wrap: { flexWrap: "wrap" },
-  field: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5, borderWidth: 1, fontSize: 12, minWidth: 0 },
   query: { flex: 1 },
   buttonGroup: { flexDirection: "row", padding: 1, gap: 1, borderRadius: 6, borderWidth: 1 },
 });

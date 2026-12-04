@@ -1,12 +1,11 @@
-import type { PluginTheme } from "@getpaseo/plugin";
 import { useSubscription } from "@getpaseo/plugin/client";
 import { FlatList, Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { search, type Match, type SearchEvent, type SearchInput } from "../shared/search.ts";
+import type { SearchColors } from "./theme.ts";
 import { bindContextMenu, bindMenuDismiss, MENU_WIDTH, type MenuPosition } from "./web.ts";
 
-type Colors = PluginTheme["colors"];
 type Row =
   | { kind: "file"; hit: Match; count: number; collapsed: boolean }
   | { kind: "match"; hit: Match };
@@ -15,7 +14,7 @@ export type Destination = "file" | "diff";
 
 export function SearchResults({ input, colors, compact, onNavigate, onRetry }: {
   input: SearchInput;
-  colors: Colors;
+  colors: SearchColors;
   compact: boolean;
   onNavigate(kind: Destination, hit: Match, anchor: unknown): void;
   onRetry(): void;
@@ -87,7 +86,7 @@ export function SearchResults({ input, colors, compact, onNavigate, onRetry }: {
       {error && <View style={styles.status}>
         <Text accessibilityRole="alert" selectable style={{ color: colors.statusDanger, fontSize: 12 }}>{error}</Text>
         <Pressable accessibilityRole="button" onPress={onRetry}>
-          <Text style={{ color: colors.accent, fontSize: 12 }}>Retry</Text>
+          <Text style={{ color: colors.foreground, fontSize: 12, textDecorationLine: "underline" }}>Retry</Text>
         </Pressable>
       </View>}
       {(!error || matches.length > 0) && <Text accessibilityLiveRegion="polite" style={[styles.status, { color: colors.foregroundMuted }]} testID="ripgrep-status">
@@ -117,12 +116,13 @@ export function SearchResults({ input, colors, compact, onNavigate, onRetry }: {
 function ResultRow({ row, root, colors, compact, onActivate, onMenu }: {
   row: Row;
   root: { current: View | null };
-  colors: Colors;
+  colors: SearchColors;
   compact: boolean;
   onActivate(): void;
   onMenu(position?: MenuPosition): void;
 }) {
   const element = useRef<View>(null);
+  const [hovered, setHovered] = useState(false);
   useEffect(() => bindContextMenu(element.current, () => root.current, onMenu), [root, onMenu]);
   const { hit } = row;
   return (
@@ -133,10 +133,16 @@ function ResultRow({ row, root, colors, compact, onActivate, onMenu }: {
       aria-expanded={row.kind === "file" ? !row.collapsed : undefined}
       onPress={onActivate}
       onLongPress={() => onMenu()}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       testID={row.kind === "file" ? "ripgrep-file-group" : "ripgrep-match"}
       style={({ pressed }) => [
         styles.row,
-        { minHeight: compact ? 32 : row.kind === "file" ? 24 : 21, backgroundColor: pressed ? colors.surface2 : row.kind === "file" ? colors.surface1 : colors.surface0 },
+        {
+          minHeight: compact ? 32 : row.kind === "file" ? 24 : 21,
+          backgroundColor: pressed ? colors.selected : hovered ? colors.hover : "transparent",
+          outlineColor: colors.foregroundMuted,
+        },
       ]}
     >
       {row.kind === "file" ? <>
@@ -147,7 +153,7 @@ function ResultRow({ row, root, colors, compact, onActivate, onMenu }: {
         <Text style={[styles.lineNumber, { color: colors.foregroundMuted }]}>{hit.line}</Text>
         <Text numberOfLines={1} style={[styles.code, { color: colors.foreground }]}>
           {hit.segments.map((segment, index) => segment.highlighted
-            ? <Text key={index} style={{ backgroundColor: colors.accent, color: colors.accentForeground }}>{segment.text}</Text>
+            ? <Text key={index} style={{ backgroundColor: colors.match, color: colors.foreground }}>{segment.text}</Text>
             : segment.text)}
         </Text>
       </>}
@@ -157,7 +163,7 @@ function ResultRow({ row, root, colors, compact, onActivate, onMenu }: {
 
 function ResultMenu({ menu, colors, onDismiss, onOpen }: {
   menu: Menu;
-  colors: Colors;
+  colors: SearchColors;
   onDismiss(): void;
   onOpen(kind: Destination): void;
 }) {
@@ -170,18 +176,18 @@ function ResultMenu({ menu, colors, onDismiss, onOpen }: {
   }, [menu, onDismiss]);
   const actions = (
     <>
-      <Pressable ref={first} accessibilityRole="button" onPress={() => onOpen("file")} style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.surface2 }]}>
+      <Pressable ref={first} accessibilityRole="button" onPress={() => onOpen("file")} style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.hover }]}>
         <Icon name="File" size={15} color={colors.foregroundMuted} />
         <Text style={{ color: colors.foreground }}>Open file</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => onOpen("diff")} style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.surface2 }]}>
+      <Pressable accessibilityRole="button" onPress={() => onOpen("diff")} style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.hover }]}>
         <Icon name="GitCompare" size={15} color={colors.foregroundMuted} />
         <Text style={{ color: colors.foreground }}>Open in Changes</Text>
       </Pressable>
     </>
   );
   return menu.position
-    ? <View ref={container} testID="ripgrep-context-menu" style={[styles.menu, menu.position, { backgroundColor: colors.surface1, borderColor: colors.border }]}>{actions}</View>
+    ? <View ref={container} testID="ripgrep-context-menu" style={[styles.menu, menu.position, { backgroundColor: colors.popover, borderColor: colors.popoverBorder }]}>{actions}</View>
     : <Modal title={menu.hit.path} open onOpenChange={(open) => { if (!open) onDismiss(); }}>
       <Modal.Content>{actions}</Modal.Content>
     </Modal>;

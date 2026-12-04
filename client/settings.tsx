@@ -1,8 +1,10 @@
 import { useSettings, type PluginSurfaceProps } from "@getpaseo/plugin/client";
-import { ScrollView, SettingsAction, SettingsCard, SettingsRow, SettingsSection, SettingsSelect, SettingsSwitch, TextInput } from "@getpaseo/plugin/client/ui";
+import { ScrollView, SettingsAction, SettingsCard, SettingsRow, SettingsSection, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
 import { Text } from "react-native";
 import { caseLabels, caseModes, FILTER_LENGTH, preferences, shortcutSetting, type SearchPreferences } from "../shared/search.ts";
+import { SearchField } from "./search-field.tsx";
+import { searchColors, type SearchColors } from "./theme.ts";
 
 const switches = [
   { key: "wholeWord", label: "Match whole words" },
@@ -22,7 +24,7 @@ export function SearchSettings({ theme, layout }: PluginSurfaceProps) {
           initial={settings.values}
           saving={settings.saving}
           onSave={(next) => { void settings.save(next, settings.revision); }}
-          colors={theme.colors}
+          colors={searchColors(theme.colors)}
         />
         : settings.status === "loading" && <Text style={{ color: theme.colors.foregroundMuted }}>Loading search defaults…</Text>}
       {(settings.status === "error" || settings.status === "invalid") && <Text accessibilityRole="alert" selectable style={{ color: theme.colors.statusDanger }}>{settings.error}</Text>}
@@ -33,7 +35,7 @@ export function SearchSettings({ theme, layout }: PluginSurfaceProps) {
 
 function PreferencesForm({ initial, colors, saving, onSave }: {
   initial: SearchPreferences;
-  colors: PluginSurfaceProps["theme"]["colors"];
+  colors: SearchColors;
   saving: boolean;
   onSave(next: SearchPreferences): void;
 }) {
@@ -48,7 +50,8 @@ function PreferencesForm({ initial, colors, saving, onSave }: {
           hint="Mod means Command on macOS and Ctrl elsewhere. Clear the field to disable it."
           error={shortcut.success ? null : shortcut.error.issues[0]?.message}
         >
-          <TextInput
+          <SearchField
+            colors={colors} height={30}
             accessibilityLabel="Search shortcut"
             value={draft.shortcut}
             editable={!saving}
@@ -56,7 +59,7 @@ function PreferencesForm({ initial, colors, saving, onSave }: {
             maxLength={64}
             autoCorrect={false}
             autoCapitalize="none"
-            style={{ minWidth: 130, minHeight: 30, borderRadius: 5, backgroundColor: colors.surface1, color: colors.foreground, paddingHorizontal: 8 }}
+            style={{ minWidth: 130 }}
           />
         </SettingsRow>
         <SettingsSelect label="Case matching" value={draft.caseMode} options={caseModes.map((value) => ({ value, label: caseLabels[value] }))} disabled={saving} onValueChange={(caseMode) => setDraft({ ...draft, caseMode })} />
@@ -64,7 +67,8 @@ function PreferencesForm({ initial, colors, saving, onSave }: {
         {(["include", "exclude"] as const).map((key) => {
           const label = key === "include" ? "Files to include" : "Files to exclude";
           return <SettingsRow key={key} label={label} hint="Separate globs with commas.">
-            <TextInput
+            <SearchField
+              colors={colors} height={30}
               accessibilityLabel={label}
               value={draft[key]}
               editable={!saving}
@@ -72,7 +76,7 @@ function PreferencesForm({ initial, colors, saving, onSave }: {
               maxLength={FILTER_LENGTH}
               autoCorrect={false}
               autoCapitalize="none"
-              style={{ minWidth: 130, minHeight: 30, borderRadius: 5, backgroundColor: colors.surface1, color: colors.foreground, paddingHorizontal: 8 }}
+              style={{ minWidth: 130 }}
             />
           </SettingsRow>;
         })}
