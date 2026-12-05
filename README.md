@@ -2,6 +2,8 @@
 
 Search the current workspace with ripgrep from a compact panel in Paseo's Explorer.
 
+![Ripgrep path filters and matches grouped by file beside the Paseo editor](assets/workspace-search.png)
+
 ## Install
 
 Use Paseo 0.18.2 or later. Install [ripgrep](https://github.com/BurntSushi/ripgrep#installation) on the machine that runs the Paseo daemon and make sure `rg` is on the daemon's PATH. Install the plugin on that host.
@@ -21,6 +23,12 @@ Use **File filters and search options** to search hidden files, follow symbolic 
 Set defaults for new search tabs under **Settings → Plugins → Ripgrep → Search defaults**. Change **Search shortcut** there, or clear it to let Paseo handle its own Focus Mode shortcut again.
 
 Desktop and web clients support file and Changes navigation on Paseo 0.18.2 or later. Native mobile clients need Paseo 0.19 or later to open files and the workspace diff. File-specific Changes navigation is available on desktop and web.
+
+### Open in Changes
+
+![Search result menu with Open file and Open in Changes actions](assets/open-in-changes.png)
+
+![Working diff for the matched file beside the Ripgrep results](assets/working-diff.png)
 
 ## Check the source
 
