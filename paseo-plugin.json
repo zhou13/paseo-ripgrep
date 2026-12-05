@@ -2,6 +2,11 @@
   "id": "paseo-ripgrep",
   "name": "Ripgrep",
   "description": "Search workspace files with ripgrep and open matches in Paseo.",
+  "media": [
+    "assets/workspace-search.png",
+    "assets/open-in-changes.png",
+    "assets/working-diff.png"
+  ],
   "requirements": { "paseo": ">=0.18.2" },
   "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]]
 }
